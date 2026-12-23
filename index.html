@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AI Text Cleaner</title>
+  <style>
+    body {
+      font-family: system-ui, sans-serif;
+      max-width: 720px;
+      margin: 40px auto;
+      padding: 0 16px;
+      background: #f5f5f5;
+      color: #222;
+    }
+    h1 { font-size: 1.5rem; margin-bottom: 6px; }
+    p.sub { color: #555; margin-top: 0; margin-bottom: 16px; font-size: 0.95rem; }
+    label { display: block; font-weight: 600; margin-bottom: 6px; }
+    textarea {
+      width: 100%;
+      box-sizing: border-box;
+      min-height: 150px;
+      padding: 12px;
+      border: 1px solid #ccc;
+      border-radius: 8px;
+      font-size: 1rem;
+      font-family: inherit;
+      resize: vertical;
+      margin-bottom: 12px;
+    }
+    .actions { display: flex; gap: 8px; margin-bottom: 18px; }
+    button {
+      padding: 10px 18px;
+      border: none;
+      border-radius: 6px;
+      background: #2563eb;
+      color: #fff;
+      font-size: 1rem;
+      cursor: pointer;
+    }
+    button.secondary { background: #4b5563; }
+    button:disabled { opacity: 0.6; cursor: not-allowed; }
+    #output {
+      background: #fff;
+      border: 1px solid #ddd;
+      border-radius: 8px;
+      padding: 14px;
+      min-height: 100px;
+      white-space: pre-wrap;
+      line-height: 1.5;
+    }
+  </style>
+</head>
+<body>
+  <h1>AI Text Cleaner</h1>
+  <p class="sub">Removes slashes, hyphens, dashes, arrows, and AI markdown formatting.</p>
+
+  <label for="input">Original Text</label>
+  <textarea id="input" placeholder="Paste text here..."></textarea>
+
+  <div class="actions">
+    <button id="clean-btn">Clean Text</button>
+    <button id="copy-btn" class="secondary" type="button">Copy Output</button>
+  </div>
+
+  <label for="output">Cleaned Text</label>
+  <div id="output"></div>
+
+  <script>
+    const input = document.getElementById("input");
+    const output = document.getElementById("output");
+    const cleanBtn = document.getElementById("clean-btn");
+    const copyBtn = document.getElementById("copy-btn");
+
+    cleanBtn.addEventListener("click", async () => {
+      const text = input.value.trim();
+      if (!text) return;
+
+      cleanBtn.disabled = true;
+      output.textContent = "Cleaning...";
+
+      try {
+        const res = await fetch("/clean", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ text }),
+        });
+        const data = await res.json();
+        output.textContent = res.ok ? data.cleaned : `Error: ${data.error}`;
+      } catch (err) {
+        output.textContent = `Error: ${err.message}`;
+      } finally {
+        cleanBtn.disabled = false;
+      }
+    });
+
+    copyBtn.addEventListener("click", async () => {
+      const text = output.textContent;
+      if (!text || text === "Cleaning...") return;
+      await navigator.clipboard.writeText(text);
+      copyBtn.textContent = "Copied!";
+      setTimeout(() => (copyBtn.textContent = "Copy Output"), 1500);
+    });
+  </script>
+</body>
+</html>
